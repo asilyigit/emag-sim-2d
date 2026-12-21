@@ -38,6 +38,6 @@ EMagSim 2D aims to solve this by letting users:
 You can run the initial analytical calculator right now using Python 3:
 
 ```bash
-git clone [https://github.com/KULLANICI_ADIN/emag-sim-2d.git](https://github.com/KULLANICI_ADIN/emag-sim-2d.git)
+git clone [https://github.com/asilyigit/emag-sim-2d.git](https://github.com/asilyigit/emag-sim-2d.git)
 cd emag-sim-2d
 python machine_calc.py
