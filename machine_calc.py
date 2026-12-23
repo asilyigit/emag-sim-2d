@@ -41,3 +41,52 @@ You can run the initial analytical calculator right now using Python 3:
 git clone [https://github.com/asilyigit/emag-sim-2d.git](https://github.com/asilyigit/emag-sim-2d.git)
 cd emag-sim-2d
 python machine_calc.py
+def calculate_single_phase_transformer(
+    power_va: float,
+    v_primary: float,
+    v_secondary: float,
+    frequency_hz: float = 50.0,
+    max_flux_density_t: float = 1.2,
+    core_loss_w: float = 15.0,
+    copper_loss_w: float = 25.0,
+):
+    """
+    Calculate basic single-phase transformer design parameters:
+    core area estimate, EMF per turn, turns ratio, primary/secondary turns,
+    and full-load efficiency.
+    """
+    if power_va <= 0 or v_primary <= 0 or v_secondary <= 0 or frequency_hz <= 0:
+        raise ValueError("Power, voltages, and frequency must be positive.")
+
+    # Approximate net iron core cross-sectional area (empirical rule: A_i ~ k * sqrt(S))
+    k_factor = 1.15  # Typical empirical constant for small single-phase cores
+    core_area_cm2 = k_factor * math.sqrt(power_va)
+    core_area_m2 = core_area_cm2 * 1e-4
+
+    # EMF per turn: E_t = 4.44 * f * B_max * A_i
+    emf_per_turn = 4.44 * frequency_hz * max_flux_density_t * core_area_m2
+
+    # Required turns (rounded to nearest integer)
+    turns_primary = max(1, round(v_primary / emf_per_turn))
+    turns_secondary = max(1, round(v_secondary / emf_per_turn))
+    turns_ratio = turns_primary / turns_secondary
+
+    # Rated currents (ideal approximation)
+    i_primary = power_va / v_primary
+    i_secondary = power_va / v_secondary
+
+    # Efficiency at full load (unity power factor)
+    total_loss_w = core_loss_w + copper_loss_w
+    efficiency_pct = (power_va / (power_va + total_loss_w)) * 100.0
+
+    return {
+        "Rated Power (VA)": round(power_va, 2),
+        "Core Area Est. (cm2)": round(core_area_cm2, 2),
+        "EMF per Turn (V/turn)": round(emf_per_turn, 4),
+        "Primary Turns (N1)": turns_primary,
+        "Secondary Turns (N2)": turns_secondary,
+        "Turns Ratio (N1/N2)": round(turns_ratio, 3),
+        "Primary Current (A)": round(i_primary, 3),
+        "Secondary Current (A)": round(i_secondary, 3),
+        "Full-Load Efficiency (%)": round(efficiency_pct, 2),
+    }
