@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrafoLab 2D — Transformatör Tasarım ve Simülasyon Oyunu</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; align-items: center; padding: 24px; margin: 0; }
+    .panel { background: #1e293b; border-radius: 12px; padding: 20px; width: 100%; max-width: 720px; box-shadow: 0 10px 25px rgba(0,0,0,0.45); }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+    .header-right { display: flex; align-items: center; gap: 8px; }
+    .badge { background: #0f172a; border: 1px solid #334155; padding: 5px 12px; border-radius: 999px; font-size: 13px; color: #38bdf8; font-weight: 600; }
+    .lang-btn { background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+    .lang-btn:hover { border-color: #38bdf8; color: #38bdf8; }
+    .challenge-box { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
+    .challenge-box h3 { margin: 0 0 6px 0; font-size: 15px; color: #f8fafc; }
+    .goals { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12.5px; }
+    .goal { padding: 4px 10px; border-radius: 6px; background: #1e293b; border: 1px solid #475569; color: #cbd5e1; }
+    .goal.pass { background: rgba(16, 185, 129, 0.15); border-color: #10b981; color: #4ade80; font-weight: 600; }
+    .win-banner { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: rgba(16, 185, 129, 0.18); border: 1px solid #10b981; color: #6ee7b7; font-size: 13.5px; justify-content: space-between; align-items: center; }
+    .win-banner.show { display: flex; }
+    button { background: #0ea5e9; color: #0f172a; border: none; border-radius: 6px; padding: 6px 12px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    button:hover { background: #38bdf8; }
+    .mode-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab { background: #0f172a; color: #cbd5e1; border: 1px solid #334155; }
+    .tab.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+    canvas { background: #0b1120; border-radius: 8px; width: 100%; height: auto; margin-bottom: 16px; display: block; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; }
+    .control { margin-bottom: 4px; }
+    label { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; color: #cbd5e1; }
+    input[type="range"] { width: 100%; cursor: pointer; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; font-size: 13px; }
+    .stat-box { background: #0f172a; padding: 10px; border-radius: 8px; border: 1px solid #334155; }
+    .stat-box strong { display: block; font-size: 15px; margin-top: 4px; color: #f8fafc; }
+    .warn { color: #f87171 !important; }
+    .ok { color: #4ade80 !important; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="header">
+      <h2 style="margin: 0;" id="appTitle">⚡ TrafoLab 2D</h2>
+      <div class="header-right">
+        <div class="badge" id="scoreBadge">Puan: 0 | Seviye 1/3</div>
+        <button class="lang-btn" id="langToggle">EN</button>
+      </div>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="tab active" id="btnChallenge">Görev Modu</button>
+      <button class="tab" id="btnSandbox">Serbest Deney</button>
+    </div>
+
+    <div class="challenge-box" id="challengeBox">
+      <h3 id="levelTitle">Seviye 1: 12V Adaptör Trafosu</h3>
+      <div class="goals" id="goalsContainer"></div>
+      <div class="win-banner" id="winBanner">
+        <span id="winText">🎉 Seviye Tamamlandı! +100 puan</span>
+        <button id="nextLevelBtn">Sonraki Seviye →</button>
+      </div>
+    </div>
+
+    <canvas id="simCanvas" width="660" height="290"></canvas>
+
+    <div class="controls">
+      <div class="control">
+        <label><span id="lblN1">Giriş Sarım Sayısı (N1)</span><span id="n1Val">220</span></label>
+        <input type="range" id="n1" min="50" max="500" value="220" />
+      </div>
+      <div class="control">
+        <label><span id="lblN2">Çıkış Sarım Sayısı (N2)</span><span id="n2Val">44</span></label>
+        <input type="range" id="n2" min="5" max="350" value="44" />
+      </div>
+      <div class="control">
+        <label><span id="lblV1">Giriş Gerilimi (V1)</span><span id="v1Val">220 V</span></label>
+        <input type="range" id="v1" min="12" max="400" step="1" value="220" />
+      </div>
+      <div class="control">
+        <label><span id="lblI">Mıknatıslama Akımı (I)</span><span id="iVal">1.4 A</span></label>
+        <input type="range" id="current" min="0.2" max="4.5" step="0.1" value="1.4" />
+      </div>
+      <div class="control" style="grid-column: span 2;">
+        <label><span id="lblGap">Çekirdek Hava Aralığı (mm)</span><span id="gapVal">0.4 mm</span></label>
+        <input type="range" id="gap" min="0" max="5" step="0.1" value="0.4" />
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat-box"><span id="statV2">Çıkış Gerilimi (V2)</span><strong id="v2Out">0 V</strong></div>
+      <div class="stat-box"><span id="statRatio">Sarım Oranı (N1/N2)</span><strong id="ratioOut">0</strong></div>
+      <div class="stat-box"><span id="statB">Manyetik Alan (B)</span><strong id="bOut">0 T</strong></div>
+      <div class="stat-box"><span id="statMMF">Mıknatıslama Gücü (MMF)</span><strong id="mmfOut">0 A-t</strong></div>
+      <div class="stat-box"><span id="statEff">Tahmini Verim</span><strong id="effOut">0%</strong></div>
+      <div class="stat-box"><span id="statCore">Çekirdek Durumu</span><strong id="statusOut" class="ok">Normal</strong></div>
+    </div>
+  </div>
+
+  <script>
+    const MU0 = 4 * Math.PI * 1e-7;
+    const CORE_LEN = 0.40, CORE_AREA = 0.0004, MU_R = 2500;
+    const canvas = document.getElementById("simCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const pathX = 170, pathY = 55, pathW = 320, pathH = 180;
+    const perim = 2 * (pathW + pathH);
+    let animOffset = 0;
+
+    let lang = "tr";
+    let mode = "challenge";
+    let currentLevel = 0;
+    let score = 0;
+    const completedLevels = new Set();
+
+    const i18n = {
+      tr: {
+        title: "TrafoLab 2D — Transformatör Tasarım ve Simülasyon Oyunu",
+        appTitle: "⚡ TrafoLab 2D",
+        langBtn: "EN",
+        btnChallenge: "Görev Modu",
+        btnSandbox: "Serbest Deney",
+        scoreBadge: (sc, lv, tot) => `Puan: ${sc} | Seviye ${lv}/${tot}`,
+        lblN1: "Giriş Sarım Sayısı (N1)",
+        lblN2: "Çıkış Sarım Sayısı (N2)",
+        lblV1: "Giriş Gerilimi (V1)",
+        lblI: "Mıknatıslama Akımı (I)",
+        lblGap: "Çekirdek Hava Aralığı (mm)",
+        statV2: "Çıkış Gerilimi (V2)",
+        statRatio: "Sarım Oranı (N1/N2)",
+        statB: "Manyetik Alan (B)",
+        statMMF: "Mıknatıslama Gücü (MMF)",
+        statEff: "Tahmini Verim",
+        statCore: "Çekirdek Durumu",
+        normal: "Normal",
+        saturated: "Çekirdek Doydu!",
+        winLevel: "🎉 Seviye Tamamlandı! +100 puan",
+        winAll: (sc) => `🏆 Tüm 3 Seviye Tamamlandı! Toplam Puan: ${sc}`,
+        nextBtn: "Sonraki Seviye →",
+        playAgain: "Tekrar Oyna ↺",
+        primaryLbl: "Giriş",
+        secondaryLbl: "Çıkış",
+        turnUnit: "sarım",
+        gapLbl: "Aralık",
+        levels: [
+          {
+            title: "Seviye 1: 12V Adaptör Trafosu (V1 = 220V ayarla)",
+            goals: [
+              { label: "V2: 11–13 V", test: (s) => s.v2 >= 11 && s.v2 <= 13 },
+              { label: "B ≤ 1.6 T (Doyma Yok)", test: (s) => !s.saturated },
+              { label: "Verim ≥ %93.5", test: (s) => s.eff >= 93.5 },
+            ],
+          },
+          {
+            title: "Seviye 2: Yüksek Verimli Yükseltici (Hedef: 220V Çıkış)",
+            goals: [
+              { label: "V2: 210–230 V", test: (s) => s.v2 >= 210 && s.v2 <= 230 },
+              { label: "Yükseltici (N2 > N1)", test: (s) => s.n2 > s.n1 },
+              { label: "Hava Aralığı ≤ 0.2 mm", test: (s) => s.gapMm <= 0.2 },
+              { label: "Verim ≥ %94.0", test: (s) => s.eff >= 94.0 },
+            ],
+          },
+          {
+            title: "Seviye 3: Dengeli Manyetik Tasarım (Hedef: 24V Çıkış)",
+            goals: [
+              { label: "V2: 23–25 V", test: (s) => s.v2 >= 23 && s.v2 <= 25 },
+              { label: "0.8 T ≤ B ≤ 1.4 T", test: (s) => s.B >= 0.8 && s.B <= 1.4 },
+              { label: "Verim ≥ %93.0", test: (s) => s.eff >= 93.0 },
+            ],
+          },
+        ],
+      },
+      en: {
+        title: "TrafoLab 2D — Transformer Design & Simulation Game",
+        appTitle: "⚡ TrafoLab 2D",
+        langBtn: "TR",
+        btnChallenge: "Challenge Mode",
+        btnSandbox: "Sandbox Mode",
+        scoreBadge: (sc, lv, tot) => `Score: ${sc} | Level ${lv}/${tot}`,
+        lblN1: "Primary Turns (N1)",
+        lblN2: "Secondary Turns (N2)",
+        lblV1: "Primary Voltage (V1)",
+        lblI: "Magnetizing Current (I)",
+        lblGap: "Core Air Gap (mm)",
+        statV2: "Secondary Voltage (V2)",
+        statRatio: "Turns Ratio (N1/N2)",
+        statB: "Flux Density (B)",
+        statMMF: "MMF (N1·I)",
+        statEff: "Est. Efficiency",
+        statCore: "Core Status",
+        normal: "Normal",
+        saturated: "Core Saturated!",
+        winLevel: "🎉 Level Passed! +100 pts",
+        winAll: (sc) => `🏆 All 3 Levels Passed! Total Score: ${sc}`,
+        nextBtn: "Next Level →",
+        playAgain: "Play Again ↺",
+        primaryLbl: "Primary",
+        secondaryLbl: "Secondary",
+        turnUnit: "T",
+        gapLbl: "Gap",
+        levels: [
+          {
+            title: "Level 1: 12V Adapter Transformer (Set V1=220V)",
+            goals: [
+              { label: "V2: 11–13 V", test: (s) => s.v2 >= 11 && s.v2 <= 13 },
+              { label: "B ≤ 1.6 T (No Saturation)", test: (s) => !s.saturated },
+              { label: "Efficiency ≥ 93.5%", test: (s) => s.eff >= 93.5 },
+            ],
+          },
